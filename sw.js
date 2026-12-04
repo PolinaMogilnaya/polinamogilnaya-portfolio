@@ -1,10 +1,10 @@
 /* Что делает этот service worker:
    - страницы, стили и скрипты: сначала сеть (правки на сайте видны сразу),
      без сети берутся из кэша, а если страницы там нет, показывается offline.html;
-   - картинки: сразу из кэша, а в фоне обновляются; не загрузилась картинка, то показывается failed.webp;
+   - картинки: сразу из кэша, а в фоне обновляются; не загрузилась картинка, то показывается failed.png;
    - видео не кэшируются (браузеры запрашивают их кусками). */
 
-const CACHE_NAME = "polina-v6";
+const CACHE_NAME = "polina-v4";
 const MAX_ENTRIES = 120;
 
 const toUrl = path => new URL(path, self.registration.scope).href;
@@ -23,8 +23,6 @@ const CORE_FILES = [
     "script.js",
     "images/logo.webp",
     "images/stamp.webp",
-    "images/logo-white.webp",
-    "images/stamp-white.webp",
     "images/failed.webp",
     "images/favicon.png"
 ].map(toUrl);
