@@ -4,27 +4,70 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <base href="/">
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 
-    <!-- 404 открывается по любому адресу, поэтому все пути считаем от корня сайта.
-         Если сайт переедет на свой домен, замени на: <base href="/"> -->
-  
+    <!-- 404 открывается по любому адресу, поэтому все пути считаем от корня сайта. -->
+    <base href="/">
 
     <title>FAILED</title>
-    <link rel="stylesheet" href="style.css">
+
+    <!-- Стили встроены намеренно: страница выглядит так же, как offline.html -->
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+            margin: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 30px 22px;
+            color: #111;
+            font-family: "Times New Roman", Times, serif;
+        }
+
+        main {
+            min-height: calc(100vh - 60px);
+            min-height: calc(100dvh - 60px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        h1 {
+            margin: 0 0 24px;
+            font-size: clamp(64px, 15vw, 180px);
+            font-weight: 400;
+            line-height: 0.9;
+            text-align: center;
+        }
+
+        img {
+            display: block;
+            width: 100%;
+            max-width: 600px;
+            height: auto;
+            margin-bottom: 24px;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+            font-size: 14px;
+        }
+    </style>
 </head>
 <body>
-    <main class="error-page">
+    <main>
         <h1>FAILED</h1>
-        <img
-            src="images/failed.webp"
-            width="1312"
-            height="494"
-            alt="FAILED"
-            class="error-image"
-        >
+        <img src="images/failed.webp" width="1312" height="494" alt="FAILED">
         <a href="./">go home</a>
     </main>
 </body>

@@ -2,6 +2,149 @@
    currentScript доступен только пока скрипт выполняется, поэтому читаем сразу. */
 const SCRIPT_URL = document.currentScript ? document.currentScript.src : "";
 
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+
+/* ===== ЭКРАН ЗАГРУЗКИ: МЕРЦАЮЩИЕ ASCII-ЗВЁЗДОЧКИ =====
+   Показывается один раз за визит (при первом открытии любой страницы).
+   Звёздочки плавно появляются, мерцают, потом весь экран растворяется.
+   Каждая «- -» в рисунке ниже становится звездой в этом месте экрана. */
+
+const LOADER_EVERY_PAGE = false;   // true: показывать при каждом открытии страницы
+const LOADER_MIN_MS = 1100;        // минимум, сколько экран висит
+const LOADER_MAX_MS = 3000;        // максимум, даже если сайт ещё грузится
+const LOADER_FADE_MS = 500;        // растворение экрана
+const LOADER_KEY = "polina-loader-seen";
+
+const STAR_ART = `
+                     |
+ |                  - -
+- -                  |                           |
+ |                                              - -
+                                                 |
+                                             |
+                                            - -
+                                             |                       |
+                                                                    - -
+                                                                     |
+
+                                     |
+                                    - -
+                                     |                  |
+                                                       - -
+                                                        |
+
+
+     |
+    - -
+     |                                                                 |
+        |                                                             - -
+       - -            |                                                |
+        |            - -
+                      |
+
+                                                   |
+                                                  - -
+                                                   |
+                               |
+                              - -                                    |
+                               |                                    - -
+                                                                     |
+
+
+                                               |
+                                              - -                              |
+                                               |                              - -
+                                                                               |
+
+
+
+                                            |
+                                           - -
+                                            |
+
+
+                                                                           |                     |
+                                                                          - -                   - -
+                                                                           |                     |
+`;
+
+// Освобождается, когда экран загрузки начал растворяться (или его вообще нет)
+let siteReady = Promise.resolve();
+
+(function loader() {
+    if (reduceMotion || !document.body) return;
+
+    if (!LOADER_EVERY_PAGE) {
+        try {
+            if (sessionStorage.getItem(LOADER_KEY)) return;
+            sessionStorage.setItem(LOADER_KEY, "1");
+        } catch (error) {}
+    }
+
+    // Ищем в рисунке центры звёзд: это все «- -»
+    const rows = STAR_ART.split("\n");
+    const COLS = 100;
+    const stars = [];
+
+    rows.forEach((row, y) => {
+        const pattern = /- -/g;
+        let match;
+
+        while ((match = pattern.exec(row))) {
+            stars.push({ x: match.index + 1, y });
+        }
+    });
+
+    if (!stars.length) return;
+
+    const overlay = document.createElement("div");
+    overlay.className = "loader";
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.style.setProperty("--loader-fade", LOADER_FADE_MS + "ms");
+
+    stars.forEach(star => {
+        const el = document.createElement("span");
+        el.className = "loader-star";
+        el.textContent = " | \n- -\n | ";
+        el.style.left = ((star.x + 0.5) / COLS * 100) + "%";
+        el.style.top = ((star.y + 0.5) / rows.length * 100) + "%";
+        el.style.setProperty("--d", Math.round(Math.random() * 600) + "ms");        // когда появится
+        el.style.setProperty("--t", Math.round(900 + Math.random() * 900) + "ms");  // как быстро мерцает
+        overlay.appendChild(el);
+    });
+
+    document.body.appendChild(overlay);
+
+    let resolveReady;
+    siteReady = new Promise(resolve => { resolveReady = resolve; });
+
+    const startedAt = performance.now();
+    let hidden = false;
+
+    function hideLoader() {
+        if (hidden) return;
+
+        hidden = true;
+        overlay.classList.add("is-hiding");
+        resolveReady();
+        window.setTimeout(() => overlay.remove(), LOADER_FADE_MS + 100);
+    }
+
+    function afterLoad() {
+        const wait = Math.max(0, LOADER_MIN_MS - (performance.now() - startedAt));
+        window.setTimeout(hideLoader, wait);
+    }
+
+    if (document.readyState === "complete") {
+        afterLoad();
+    } else {
+        window.addEventListener("load", afterLoad, { once: true });
+    }
+
+    window.setTimeout(hideLoader, LOADER_MAX_MS);
+})();
+
 
 /* ===== ГЛАВНАЯ ВСЕГДА ОТКРЫВАЕТСЯ СВЕРХУ ===== */
 
@@ -89,7 +232,10 @@ if (menuButton && siteMenu) {
 }
 
 
-/* ===== ПЛАВНОЕ ПОЯВЛЕНИЕ КАРТИНОК И ВИДЕО В <main> ===== */
+/* ===== ПЛАВНОЕ ПОЯВЛЕНИЕ КАРТИНОК И ВИДЕО В <main> =====
+   Картинка проявляется, когда выполнены все условия:
+   1) она загрузилась, 2) она доехала до экрана при прокрутке,
+   3) экран загрузки уже ушёл. */
 
 function showMedia(media) {
     if (media.dataset.fadeHandled === "true") return;
@@ -99,73 +245,184 @@ function showMedia(media) {
     media.classList.add("media-loaded");
 }
 
+function tryShow(media) {
+    if (media.dataset.ready === "true" && media.dataset.inView === "true") {
+        siteReady.then(() => showMedia(media));
+    }
+}
+
 function giveUp(media) {
+    media.dataset.fadeHandled = "true";
     media.classList.remove("media-pending");
 }
+
+const viewObserver = "IntersectionObserver" in window
+    ? new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+
+            entry.target.dataset.inView = "true";
+            viewObserver.unobserve(entry.target);
+            tryShow(entry.target);
+        });
+    }, { rootMargin: "0px 0px -8% 0px" })
+    : null;
 
 function prepareMedia(media) {
     if (media.dataset.fadeHandled === "true") return;
 
     const isImage = media.tagName === "IMG";
-    const isReady = isImage
-        ? media.complete && media.naturalWidth > 0
-        : media.readyState >= 2;
-
-    if (isReady) {
-        showMedia(media);
-        return;
-    }
 
     // Картинка уже не загрузится: показываем как есть
-    if (isImage && media.complete) {
+    if (isImage && media.complete && media.naturalWidth === 0 && media.getAttribute("loading") !== "lazy") {
         giveUp(media);
         return;
     }
 
     media.classList.add("media-pending");
 
-    media.addEventListener(isImage ? "load" : "loadeddata", () => showMedia(media), { once: true });
-    media.addEventListener("error", () => giveUp(media), { once: true });
+    const markReady = () => {
+        media.dataset.ready = "true";
+        tryShow(media);
+    };
 
-    // Запасной вариант: видео не должно оставаться невидимым,
-    // если телефон не подгружает его заранее
-    if (!isImage) {
-        window.setTimeout(() => {
-            if (media.dataset.fadeHandled !== "true") {
-                showMedia(media);
-            }
-        }, 3000);
+    const isReady = isImage
+        ? media.complete && media.naturalWidth > 0
+        : media.readyState >= 2;
+
+    if (isReady) {
+        markReady();
+    } else {
+        media.addEventListener(isImage ? "load" : "loadeddata", markReady, { once: true });
+        media.addEventListener("error", () => giveUp(media), { once: true });
+
+        // Запасной вариант: видео не должно оставаться невидимым,
+        // если телефон не подгружает его заранее
+        if (!isImage) {
+            window.setTimeout(markReady, 3000);
+        }
+    }
+
+    if (viewObserver) {
+        viewObserver.observe(media);
+    } else {
+        media.dataset.inView = "true";
+        tryShow(media);
     }
 }
 
-document.querySelectorAll("main img, main video").forEach(prepareMedia);
+document
+    .querySelectorAll("main img:not([data-no-fade]), main video:not([data-no-fade])")
+    .forEach(prepareMedia);
 
 
-/* ===== SERVICE WORKER ===== */
+/* ===== ЗАЦИКЛЕННЫЕ ВИДЕО (как гифки) =====
+   Все видео, кроме превью комикса, играют по кругу и никогда не стоят.
+   Не полагаемся на один атрибут loop: несколько независимых механизмов
+   перезапускают видео, если оно закончилось, зависло или его поставили на паузу. */
 
-if ("serviceWorker" in navigator && SCRIPT_URL) {
-    window.addEventListener("load", () => {
-        // sw.js лежит рядом с script.js, поэтому путь не зависит от адреса сайта
-        const swUrl = new URL("sw.js", SCRIPT_URL).href;
+const loopVideos = Array.from(document.querySelectorAll("main video:not(.comic-intro)"));
 
-        navigator.serviceWorker.register(swUrl).catch(error => {
-            console.error("Service Worker registration failed:", error);
-        });
+function playVideo(video) {
+    const promise = video.play();
+
+    if (promise && promise.catch) promise.catch(() => {});
+}
+
+function restartVideo(video) {
+    try {
+        video.currentTime = 0;
+    } catch (error) {}
+
+    playVideo(video);
+}
+
+loopVideos.forEach(video => {
+    video.loop = true;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.autoplay = true;
+    video.setAttribute("loop", "");
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.preload = "auto";
+
+    video.dataset.lastTime = "0";
+    video.dataset.lastCheck = String(Date.now());
+
+    // 1) Дошло до конца
+    video.addEventListener("ended", () => restartVideo(video));
+
+    // 2) Почти дошло до конца: прыгаем в начало сами, не дожидаясь «ended»
+    video.addEventListener("timeupdate", () => {
+        if (video.duration && video.currentTime >= video.duration - 0.08) {
+            restartVideo(video);
+        }
+    });
+
+    // 3) Кто-то поставил на паузу (браузер, энергосбережение): возобновляем
+    video.addEventListener("pause", () => {
+        if (!document.hidden) window.setTimeout(() => playVideo(video), 100);
+    });
+
+    video.addEventListener("stalled", () => playVideo(video));
+    video.addEventListener("suspend", () => playVideo(video));
+    video.addEventListener("canplay", () => playVideo(video));
+});
+
+// Сторож: раз в полсекунды проверяет, что каждое видео действительно идёт
+window.setInterval(() => {
+    if (document.hidden) return;
+
+    loopVideos.forEach(video => {
+        if (video.ended) {
+            restartVideo(video);
+            return;
+        }
+
+        if (video.paused) {
+            playVideo(video);
+            return;
+        }
+
+        // Играет «на словах», а кадр не меняется больше 1,5 секунд: перезапускаем
+        const now = Date.now();
+        const last = Number(video.dataset.lastTime);
+
+        if (Math.abs(video.currentTime - last) > 0.01) {
+            video.dataset.lastTime = String(video.currentTime);
+            video.dataset.lastCheck = String(now);
+        } else if (now - Number(video.dataset.lastCheck) > 1500 && video.readyState >= 2) {
+            video.dataset.lastCheck = String(now);
+            restartVideo(video);
+        }
+    });
+}, 500);
+
+function resumeVideos() {
+    loopVideos.forEach(video => {
+        if (video.paused) playVideo(video);
     });
 }
 
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) resumeVideos();
+});
 
-/* ===== АНГЛИЙСКАЯ ТИПОГРАФИКА: ЗАЩИТА ОТ ВИСЯЧИХ ПРЕДЛОГОВ ===== */
+window.addEventListener("pageshow", resumeVideos);
+
+// Режим энергосбережения iOS запрещает автоплей до первого касания
+["touchstart", "click", "scroll", "mousemove"].forEach(type => {
+    window.addEventListener(type, resumeVideos, { once: true, passive: true });
+});
+
+
+/* ===== АНГЛИЙСКАЯ ТИПОГРАФИКА: ЗАЩИТА ОТ ВИСЯЧИХ ПРЕДЛОГОВ =====
+   Короткое слово (и знак &) склеивается неразрывным пробелом со следующим словом,
+   поэтому не остаётся висеть в конце строки. */
 
 function fixEnglishWidows() {
-    const shortWords = new Set([
-        "a", "an", "the",
-        "of", "in", "on", "at",
-        "to", "for", "by", "up",
-        "as", "or", "and", "nor",
-        "with", "from", "into", "via"
-    ]);
-
     const walker = document.createTreeWalker(
         document.body,
         NodeFilter.SHOW_TEXT,
@@ -179,7 +436,7 @@ function fixEnglishWidows() {
 
                 if (
                     parent.closest(
-                        "script, style, noscript, textarea, input, button, .site-menu"
+                        "script, style, noscript, textarea, input, button, .site-menu, .loader"
                     )
                 ) {
                     return NodeFilter.FILTER_REJECT;
@@ -199,16 +456,237 @@ function fixEnglishWidows() {
 
     textNodes.forEach(textNode => {
         textNode.nodeValue = textNode.nodeValue.replace(
-            /(^|\s)(a|an|the|of|in|on|at|to|for|by|up|as|or|and|nor|with|from|into|via) +(?=\S)/gi,
-            (match, prefix, word) => {
-                if (!shortWords.has(word.toLowerCase())) {
-                    return match;
-                }
-
-                return prefix + word + "\u00A0";
-            }
+            /(^|\s)(a|an|the|of|in|on|at|to|for|by|up|as|or|is|and|nor|with|from|into|via|&) +(?=\S)/gi,
+            (match, prefix, word) => prefix + word + " "
         );
     });
 }
 
 fixEnglishWidows();
+
+
+/* ===== АНИМАЦИЯ НАБОРА ТЕКСТА =====
+   Работает на блоках с атрибутом data-typewriter.
+   Каждая буква заранее стоит на своём месте (невидимая), поэтому текст
+   при наборе не прыгает и переносы строк не меняются.
+   Печатать начинает, когда экран загрузки ушёл. */
+
+function typewriter(block) {
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let node;
+
+    while ((node = walker.nextNode())) {
+        textNodes.push(node);
+    }
+
+    const chars = [];
+
+    textNodes.forEach(textNode => {
+        // Схлопываем обычные пробелы и переносы из HTML, неразрывные пробелы не трогаем
+        const text = textNode.nodeValue.replace(/[ \t\n\r]+/g, " ");
+
+        if (!text.trim()) return;
+
+        const fragment = document.createDocumentFragment();
+
+        for (const char of text) {
+            const span = document.createElement("span");
+            span.className = "tw-char";
+            span.textContent = char;
+            fragment.appendChild(span);
+            chars.push(span);
+        }
+
+        textNode.replaceWith(fragment);
+    });
+
+    if (!chars.length) return;
+
+    // Весь текст набирается примерно за 2 секунды, но не быстрее 12 и не медленнее 28 мс на букву
+    const step = Math.min(28, Math.max(12, 2000 / chars.length));
+    let startTime = 0;
+
+    function tick(now) {
+        const typed = Math.floor((now - startTime) / step);
+
+        for (let i = 0; i < chars.length && i <= typed; i++) {
+            chars[i].classList.add("is-typed");
+        }
+
+        if (typed < chars.length) {
+            requestAnimationFrame(tick);
+        }
+    }
+
+    siteReady.then(() => {
+        startTime = performance.now() + 250;
+        requestAnimationFrame(tick);
+    });
+}
+
+if (!reduceMotion) {
+    document.querySelectorAll("[data-typewriter]").forEach(typewriter);
+}
+
+
+/* ===== AT NIGHT: ВИДЕО-ПРЕВЬЮ, ЗАТЕМ ЛИСТАЕМЫЙ КОМИКС ===== */
+
+document.querySelectorAll("[data-comic]").forEach(stage => {
+    const intro = stage.querySelector(".comic-intro");
+    const pages = Array.from(stage.querySelectorAll(".comic-pages img"));
+    const prev = stage.querySelector(".comic-prev");
+    const next = stage.querySelector(".comic-next");
+    const count = stage.parentElement.querySelector(".comic-count");
+
+    if (!pages.length) return;
+
+    let index = 0;
+    let reading = false;
+
+    function show(newIndex) {
+        index = Math.max(0, Math.min(pages.length - 1, newIndex));
+
+        pages.forEach((page, i) => page.classList.toggle("is-current", i === index));
+
+        if (prev) prev.disabled = index === 0;
+        if (next) next.disabled = index === pages.length - 1;
+        if (count) count.textContent = `${index + 1} / ${pages.length}`;
+    }
+
+    // Видео исчезает, на его месте появляется комикс
+    function startReading() {
+        if (reading) return;
+
+        reading = true;
+        stage.classList.add("is-reading");
+        if (count) count.classList.add("is-visible");
+        if (intro) intro.pause();
+    }
+
+    show(0);
+
+    if (!intro || reduceMotion) {
+        startReading();
+    } else {
+        intro.addEventListener("ended", startReading);
+        intro.addEventListener("click", startReading);      // клик пропускает видео
+        intro.addEventListener("error", startReading);
+
+        const source = intro.querySelector("source");
+        if (source) source.addEventListener("error", startReading);
+
+        // Видео не запустилось (например, режим энергосбережения): сразу показываем комикс.
+        // Ждём экран загрузки, чтобы не пропустить превью под ним.
+        siteReady.then(() => {
+            window.setTimeout(() => {
+                if (intro.paused && intro.currentTime === 0) startReading();
+            }, 4000);
+        });
+    }
+
+    if (prev) prev.addEventListener("click", () => show(index - 1));
+    if (next) next.addEventListener("click", () => show(index + 1));
+
+    document.addEventListener("keydown", event => {
+        if (!reading) return;
+        if (event.key === "ArrowLeft") show(index - 1);
+        if (event.key === "ArrowRight") show(index + 1);
+    });
+
+    // Свайп на телефоне
+    let touchX = null;
+
+    stage.addEventListener("touchstart", event => {
+        touchX = event.changedTouches[0].clientX;
+    }, { passive: true });
+
+    stage.addEventListener("touchend", event => {
+        if (touchX === null || !reading) return;
+
+        const delta = event.changedTouches[0].clientX - touchX;
+        touchX = null;
+
+        if (Math.abs(delta) > 40) {
+            show(index + (delta < 0 ? 1 : -1));
+            event.preventDefault();   // свайп не должен ещё и сработать как клик
+        }
+    });
+});
+
+
+/* ===== СМЕНА СВЕТЛОЙ И ТЁМНОЙ ТЕМЫ =====
+   Переходы между страницами одной темы мгновенные, без затухания.
+   Если следующая страница другой темы, текущая сначала сама меняет тему:
+   фон плавно белеет или чернеет, лого, печать и меню перекрашиваются,
+   содержимое гаснет. Потом открывается новая страница, уже в тех же цветах. */
+
+const THEME_MS = 1100;   // длительность смены темы
+const DARK_PAGES = /(cubes|mirkir-illustrations|mirkirs)\.html$/;
+const thisPageIsDark = document.body.classList.contains("theme-dark");
+const normalizePath = path => path.replace(/index\.html$/, "");
+
+let themeSwitching = false;
+
+function resetThemeSwitch() {
+    themeSwitching = false;
+    document.documentElement.classList.remove("theme-changing", "invert-brand");
+    document.body.classList.toggle("theme-dark", thisPageIsDark);
+}
+
+document.addEventListener("click", event => {
+    if (themeSwitching || reduceMotion) return;
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    const link = event.target.closest("a[href]");
+
+    if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+
+    const url = new URL(link.href, location.href);
+
+    if (url.protocol !== location.protocol || url.host !== location.host) return;
+
+    // Та же страница (например, work на главной): пусть браузер сам прокрутит
+    if (normalizePath(url.pathname) === normalizePath(location.pathname) && url.search === location.search) return;
+
+    const toDark = DARK_PAGES.test(url.pathname);
+
+    // Тема не меняется: обычный мгновенный переход
+    if (toDark === thisPageIsDark) return;
+
+    event.preventDefault();
+    themeSwitching = true;
+
+    const root = document.documentElement;
+
+    root.style.setProperty("--theme-ms", THEME_MS + "ms");
+    root.classList.add("theme-changing");
+    void document.body.offsetHeight;   // фиксируем начальное состояние перед анимацией
+
+    root.classList.add("invert-brand");
+    document.body.classList.toggle("theme-dark", toDark);
+
+    window.setTimeout(() => {
+        location.href = url.href;
+    }, THEME_MS + 150);
+});
+
+// Возврат кнопкой «назад» из кэша браузера: страница могла остаться в середине смены темы
+window.addEventListener("pageshow", event => {
+    if (event.persisted) resetThemeSwitch();
+});
+
+
+/* ===== SERVICE WORKER ===== */
+
+if ("serviceWorker" in navigator && SCRIPT_URL) {
+    window.addEventListener("load", () => {
+        // sw.js лежит рядом с script.js, поэтому путь не зависит от адреса сайта
+        const swUrl = new URL("sw.js", SCRIPT_URL).href;
+
+        navigator.serviceWorker.register(swUrl).catch(error => {
+            console.error("Service Worker registration failed:", error);
+        });
+    });
+}
