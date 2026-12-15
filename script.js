@@ -456,7 +456,7 @@ function fixEnglishWidows() {
 
     textNodes.forEach(textNode => {
         textNode.nodeValue = textNode.nodeValue.replace(
-            /(^|\s)(a|an|the|of|in|on|at|to|for|by|up|as|or|is|and|nor|with|from|into|via|&) +(?=\S)/gi,
+            /(^|\s)(a|an|the|of|in|on|at|to|for|by|up|as|or|is|and|nor|with|from|into|via|&|в|во|и|а|с|со|к|ко|у|о|об|на|не|но|по|за|из|от|до|для|при|без|над|под) +(?=\S)/gi,
             (match, prefix, word) => prefix + word + " "
         );
     });
@@ -505,6 +505,10 @@ function typewriter(block) {
 
     // Весь текст набирается примерно за 2 секунды, но не быстрее 12 и не медленнее 28 мс на букву
     const step = Math.min(28, Math.max(12, 2000 / chars.length));
+    // Пока текст набирается, на блоке висит класс is-typing
+    // (по нему CSS прячет ссылки в конце страниц READ)
+    block.classList.add("is-typing");
+
     let startTime = 0;
 
     function tick(now) {
@@ -516,13 +520,31 @@ function typewriter(block) {
 
         if (typed < chars.length) {
             requestAnimationFrame(tick);
+        } else {
+            block.classList.remove("is-typing");
         }
     }
 
-    siteReady.then(() => {
-        startTime = performance.now() + 250;
-        requestAnimationFrame(tick);
-    });
+    function run() {
+        siteReady.then(() => {
+            startTime = performance.now() + 250;
+            requestAnimationFrame(tick);
+        });
+    }
+
+    // data-typewriter="scroll": набор начинается, когда до текста долистали
+    if (block.dataset.typewriter === "scroll" && "IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                observer.disconnect();
+                run();
+            }
+        }, { threshold: 0.2 });
+
+        observer.observe(block);
+    } else {
+        run();
+    }
 }
 
 if (!reduceMotion) {
@@ -622,7 +644,7 @@ document.querySelectorAll("[data-comic]").forEach(stage => {
    содержимое гаснет. Потом открывается новая страница, уже в тех же цветах. */
 
 const THEME_MS = 1100;   // длительность смены темы
-const DARK_PAGES = /(cubes|mirkir-illustrations|mirkirs)\.html$/;
+const DARK_PAGES = /(cubes|mirkir-illustrations|mirkirs|at-night-read|at-night-read-rus|the-dump-read)\.html$/;
 const thisPageIsDark = document.body.classList.contains("theme-dark");
 const normalizePath = path => path.replace(/index\.html$/, "");
 

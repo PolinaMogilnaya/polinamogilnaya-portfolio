@@ -10,6 +10,13 @@
     --leading: 1.7;              /* межстрочный интервал текстов */
     --ease: 0.2s ease;
 
+    /* Два размера шрифта на весь сайт: основной и мелкий.
+       Основной: меню, описания, названия проектов, ссылки.
+       Мелкий: роли под обложками, подвал, счётчик страниц. */
+    --fs: 20px;
+    --fs-small: 15px;
+    --copy-max: 640px;           /* ширина текстового блока */
+
     /* Сетка макета: 1512px / 24px = 63 колонки.
        Одна единица сетки = 1/63 ширины страницы (24px на эталонных 1512px). */
     --cols: 63;
@@ -45,7 +52,7 @@ body {
     background: var(--bg);
     color: var(--ink);
     font-family: "Times New Roman", Times, serif;
-    font-size: 16px;
+    font-size: var(--fs);
     font-weight: 400;
     hyphens: manual;             /* никаких автоматических переносов внутри слов */
 }
@@ -243,7 +250,7 @@ video.project-media {
     align-items: center;
     justify-content: center;
     border: 1px solid var(--ink);
-    font-size: 14px;
+    font-size: var(--fs-small);
     letter-spacing: 0.5px;
 }
 
@@ -257,12 +264,12 @@ video.project-media {
 }
 
 .project-title {
-    font-size: 19px;
+    font-size: var(--fs);
 }
 
 .project-role {
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--fs-small);
 }
 
 
@@ -275,7 +282,7 @@ footer {
     gap: 20px;
     margin-top: auto;
     padding: 30px var(--gutter) 24px;
-    font-size: 11px;
+    font-size: var(--fs-small);
     letter-spacing: 0.5px;
     text-transform: uppercase;
 }
@@ -304,22 +311,22 @@ footer {
     align-items: flex-start;
     gap: 24px;
     min-width: 0;
-    max-width: 560px;
+    max-width: var(--copy-max);
 }
 
 .page-copy p {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--fs);
     line-height: var(--leading);
     text-wrap: pretty;
 }
 
 .project-description {
     width: 100%;
-    max-width: 560px;
+    max-width: var(--copy-max);
     margin: 0 0 24px;
     color: var(--ink);
-    font-size: 18px;
+    font-size: var(--fs);
     font-weight: 400;
     line-height: var(--leading);
 }
@@ -377,9 +384,9 @@ footer {
 }
 
 .sheet-copy {
-    max-width: 560px;
+    max-width: var(--copy-max);
     margin: 0 auto 28px;
-    font-size: 18px;
+    font-size: var(--fs);
     line-height: var(--leading);
     text-align: center;
     text-wrap: balance;          /* строки равной длины, без одиноких слов в конце */
@@ -422,6 +429,73 @@ footer {
 .cell.is-small {
     width: 40%;
     margin-inline: auto;
+}
+
+
+/* ===== READ: чтение комикса лентой, как вебтун ===== */
+
+/* Строка-ссылка под описанием проекта (READ, сайт группы) */
+.sheet-copy .read-link,
+.project-description .read-link {
+    margin-top: 16px;
+}
+
+.reader {
+    width: 100%;
+    padding: 24px 0 60px;
+}
+
+/* switch to rus / switch to eng */
+.reader-switch {
+    margin: 0 0 28px;
+    line-height: var(--leading);
+    text-align: center;
+}
+
+/* На телефоне страницы идут во всю ширину экрана */
+.reader-pages {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+}
+
+/* Пока страница не загрузилась, под неё держится место в пропорциях листа,
+   поэтому лента не прыгает и страницы грузятся по мере прокрутки */
+.reader-pages img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto 1000 / 1414;
+}
+
+/* Текст автора в конце: набирается, когда до него долистали */
+.reader-note {
+    max-width: calc(var(--copy-max) + 2 * var(--gutter));
+    margin: 60px auto 0;
+    padding: 0 var(--gutter);
+}
+
+/* welcome to telegram (белым) и go home (серым): появляются после набора текста */
+.reader-end {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: 28px 0 0;
+    line-height: var(--leading);
+    transition: opacity 1s ease;
+}
+
+.reader-end p {
+    margin: 0;
+}
+
+.reader-pages + .reader-end {
+    margin-top: 60px;
+}
+
+.is-typing + .reader-end {
+    opacity: 0;
+    pointer-events: none;
 }
 
 
@@ -518,7 +592,7 @@ footer {
 .comic-count {
     margin: 12px 0 0;
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--fs-small);
     text-align: center;
     opacity: 0;
     transition: opacity 1s ease 0.3s;
@@ -607,6 +681,9 @@ video.media-loaded {
 @media (min-width: 700px) {
 
     :root {
+        --fs: 22px;
+        --fs-small: 16px;
+
         /* высота логотипа в шапке (пропорции 1200×669) */
         --logo-h: calc(max(180px, 19.84vw) * 0.5575);
         /* верх содержимого страниц проектов: тот же уровень, что у обложек на главной */
@@ -664,17 +741,17 @@ video.media-loaded {
     }
 
     .site-menu a {
-        font-size: 20px;
+        font-size: var(--fs);
     }
 
     /* Главная: «газетная» вёрстка на сетке 24px */
 
-    /* 102 = высота всей композиции в единицах сетки (низ последней подписи) */
+    /* 97 = высота всей композиции в единицах сетки (низ последней подписи) */
     .work-grid {
         position: relative;
         display: block;
         margin: 0;
-        padding: 0 0 calc(102 / var(--cols) * 100%);
+        padding: 0 0 calc(97 / var(--cols) * 100%);
     }
 
     /* Проценты в margin-top считаются от ширины страницы,
@@ -695,12 +772,12 @@ video.media-loaded {
     }
 
     .project-title {
-        font-size: max(13px, 1.257vw);   /* 19px на 1512px */
+        font-size: max(15px, 1.455vw);   /* 22px на 1512px */
     }
 
     .project-role,
     .project-soon {
-        font-size: max(10px, 0.926vw);   /* 14px на 1512px */
+        font-size: max(12px, 1.058vw);   /* 16px на 1512px */
     }
 
     /* Подвал */
@@ -729,7 +806,7 @@ video.media-loaded {
 
     .page-copy p,
     .project-description {
-        font-size: 19px;
+        font-size: var(--fs);
     }
 
     /* Текст остаётся на экране, пока листаются картинки */
@@ -758,7 +835,7 @@ video.media-loaded {
 
     .sheet-copy {
         margin-bottom: 44px;
-        font-size: 19px;
+        font-size: var(--fs);
     }
 
     .sheet-row {
@@ -779,6 +856,23 @@ video.media-loaded {
         grid-row: 1;
         width: auto;
         margin: calc(var(--dy, 0) / var(--w) * 100%) 0 0;
+    }
+}
+
+/* READ на десктопе: лента по центру, ширина 33 единицы сетки (792px на 1512px) */
+@media (min-width: 700px) {
+    .reader {
+        padding: var(--top-pad) 0 80px;
+    }
+
+    .reader-switch {
+        margin-bottom: 44px;
+    }
+
+    .reader-pages {
+        width: calc(33 / var(--cols) * 100%);
+        margin: 0 auto;
+        row-gap: 24px;
     }
 }
 
