@@ -418,6 +418,79 @@ window.addEventListener("pageshow", resumeVideos);
 });
 
 
+/* ===== НАЗВАНИЯ РАБОТ КУРСИВОМ =====
+   Названия из списка ниже оборачиваются в <em class="work-title"> прямо в текстах страниц
+   (описания проектов, about, READ). Новое название: допиши его в список. */
+
+const WORK_TITLES = [
+    "Mirkir Illustrations",
+    "Mirkir Cubes",
+    "Vacation House Interior",
+    "Brain Generator",
+    "MAD ARTIST™",
+    "MAD Artist",
+    "Ps Shortcuts",
+    "FromPMtoYOU",
+    "At Night",
+    "The Dump",
+    "Entropia",
+    "Mirkirs",
+    "Mirkir",
+    "Claim"
+];
+
+function italicizeTitles() {
+    const alternatives = WORK_TITLES
+        .slice()
+        .sort((a, b) => b.length - a.length)
+        .map(title => title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join("|");
+
+    const pattern = new RegExp("(^|[^A-Za-z0-9_])(" + alternatives + ")(?![A-Za-z0-9_])", "g");
+
+    document
+        .querySelectorAll(".sheet-copy, .page-copy, .project-description, .reader-note, .reader-end, .reader-switch")
+        .forEach(block => {
+            const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            let node;
+
+            while ((node = walker.nextNode())) {
+                nodes.push(node);
+            }
+
+            nodes.forEach(textNode => {
+                if (textNode.parentElement.closest("em, i")) return;
+
+                const text = textNode.nodeValue;
+                const fragment = document.createDocumentFragment();
+                let last = 0;
+                let found = false;
+                let match;
+
+                pattern.lastIndex = 0;
+
+                while ((match = pattern.exec(text))) {
+                    const start = match.index + match[1].length;
+                    const em = document.createElement("em");
+
+                    found = true;
+                    fragment.appendChild(document.createTextNode(text.slice(last, start)));
+                    em.className = "work-title";
+                    em.textContent = match[2];
+                    fragment.appendChild(em);
+                    last = start + match[2].length;
+                }
+
+                if (!found) return;
+
+                fragment.appendChild(document.createTextNode(text.slice(last)));
+                textNode.replaceWith(fragment);
+            });
+        });
+}
+
+
 /* ===== АНГЛИЙСКАЯ ТИПОГРАФИКА: ЗАЩИТА ОТ ВИСЯЧИХ ПРЕДЛОГОВ =====
    Короткое слово (и знак &) склеивается неразрывным пробелом со следующим словом,
    поэтому не остаётся висеть в конце строки. */
@@ -462,14 +535,23 @@ function fixEnglishWidows() {
     });
 }
 
+italicizeTitles();
 fixEnglishWidows();
 
 
-/* ===== АНИМАЦИЯ НАБОРА ТЕКСТА =====
+/* ===== АНИМАЦИЯ НАБОРА ТЕКСТА (как на сайте Claim) =====
    Работает на блоках с атрибутом data-typewriter.
-   Каждая буква заранее стоит на своём месте (невидимая), поэтому текст
-   при наборе не прыгает и переносы строк не меняются.
-   Печатать начинает, когда экран загрузки ушёл. */
+   Текст печатается по букве, впереди мигает каретка: 15–55 мс на букву,
+   после точки и запятой пауза 220 мс (те же числа, что в effects.js у Claim).
+   Каждая буква заранее стоит на своём месте (невидимая), поэтому строки не прыгают.
+   Клик или тап по тексту (кроме ссылок) показывает его целиком.
+   Начинает печатать, когда экран загрузки ушёл. */
+
+const TYPE_START_MS = 500;         // пауза перед первой буквой
+const TYPE_BASE_MS = 15;           // минимум на букву
+const TYPE_RANDOM_MS = 40;         // плюс случайная добавка до 40 мс
+const TYPE_PAUSE_MS = 220;         // пауза после точки и запятой
+const TYPE_MAX_TOTAL_MS = 12000;   // очень длинный текст ускоряется, чтобы набор шёл не дольше этого
 
 function typewriter(block) {
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
@@ -503,32 +585,71 @@ function typewriter(block) {
 
     if (!chars.length) return;
 
-    // Весь текст набирается примерно за 2 секунды, но не быстрее 12 и не медленнее 28 мс на букву
-    const step = Math.min(28, Math.max(12, 2000 / chars.length));
     // Пока текст набирается, на блоке висит класс is-typing
     // (по нему CSS прячет ссылки в конце страниц READ)
     block.classList.add("is-typing");
 
-    let startTime = 0;
+    // Длинный текст ускоряем пропорционально, чтобы он не печатался минутами
+    const pauses = chars.filter(char => /[.,]/.test(char.textContent)).length;
+    const estimate = chars.length * (TYPE_BASE_MS + TYPE_RANDOM_MS / 2) + pauses * TYPE_PAUSE_MS;
+    const speed = Math.min(1, TYPE_MAX_TOTAL_MS / estimate);
 
-    function tick(now) {
-        const typed = Math.floor((now - startTime) / step);
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    caret.setAttribute("aria-hidden", "true");
 
-        for (let i = 0; i < chars.length && i <= typed; i++) {
-            chars[i].classList.add("is-typed");
-        }
+    let index = 0;
+    let timer = 0;
+    let finished = false;
 
-        if (typed < chars.length) {
-            requestAnimationFrame(tick);
-        } else {
-            block.classList.remove("is-typing");
-        }
+    // Показываем весь текст сразу (по клику или когда набор закончился)
+    function finish() {
+        if (finished) return;
+
+        finished = true;
+        window.clearTimeout(timer);
+        chars.forEach(char => char.classList.add("is-typed"));
+        caret.remove();
+        block.classList.remove("is-typing");
     }
+
+    function typeNext() {
+        if (finished) return;
+
+        if (index >= chars.length) {
+            finish();
+            return;
+        }
+
+        const char = chars[index];
+
+        char.classList.add("is-typed");
+        index++;
+
+        // Каретка стоит сразу после последней напечатанной буквы
+        if (index < chars.length) {
+            chars[index].before(caret);
+        } else {
+            char.after(caret);
+        }
+
+        const delay = /[.,]/.test(char.textContent)
+            ? TYPE_PAUSE_MS
+            : TYPE_BASE_MS + Math.random() * TYPE_RANDOM_MS;
+
+        timer = window.setTimeout(typeNext, delay * speed);
+    }
+
+    // Клик или тап по тексту разворачивает его целиком; ссылки работают как обычно
+    block.addEventListener("click", event => {
+        if (event.target.closest("a")) return;
+        finish();
+    });
 
     function run() {
         siteReady.then(() => {
-            startTime = performance.now() + 250;
-            requestAnimationFrame(tick);
+            if (finished) return;
+            timer = window.setTimeout(typeNext, TYPE_START_MS);
         });
     }
 

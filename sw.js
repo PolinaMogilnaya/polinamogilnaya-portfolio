@@ -1,10 +1,10 @@
 /* Что делает этот service worker:
    - страницы, стили и скрипты: сначала сеть (правки на сайте видны сразу),
      без сети берутся из кэша, а если страницы там нет, показывается offline.html;
-   - картинки: сразу из кэша, а в фоне обновляются; не загрузилась картинка, то показывается failed.webp;
+   - шрифты и картинки: сразу из кэша, а в фоне обновляются; не загрузилась картинка, то показывается failed.webp;
    - видео не кэшируются (браузеры запрашивают их кусками). */
 
-const CACHE_NAME = "polina-v7";
+const CACHE_NAME = "polina-v8";
 const MAX_ENTRIES = 120;
 
 const toUrl = path => new URL(path, self.registration.scope).href;
@@ -26,7 +26,9 @@ const CORE_FILES = [
     "images/logo-white.webp",
     "images/stamp-white.webp",
     "images/failed.webp",
-    "images/favicon.png"
+    "images/favicon.png",
+    "fonts/lora-latin-wght-normal.woff2",
+    "fonts/lora-latin-wght-italic.woff2"
 ].map(toUrl);
 
 
@@ -112,6 +114,27 @@ async function networkFirst(event, isPage) {
     }
 }
 
+/* Шрифты: из кэша сразу, иначе из сети (и кладём в кэш) */
+async function fontHandler(event) {
+    const { request } = event;
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+
+    if (cached) return cached;
+
+    try {
+        const response = await fetch(request);
+
+        if (response.ok) {
+            event.waitUntil(saveToCache(cache, request, response.clone()));
+        }
+
+        return response;
+    } catch (error) {
+        return Response.error();
+    }
+}
+
 /* Картинки: из кэша сразу, в фоне обновляем */
 async function imageHandler(event) {
     const { request } = event;
@@ -161,6 +184,11 @@ self.addEventListener("fetch", event => {
 
     if (request.mode === "navigate") {
         event.respondWith(networkFirst(event, true));
+        return;
+    }
+
+    if (request.destination === "font") {
+        event.respondWith(fontHandler(event));
         return;
     }
 

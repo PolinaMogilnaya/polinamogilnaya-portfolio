@@ -1,13 +1,78 @@
+/* ===== ШРИФТ: LORA (файлы лежат в папке fonts/) ===== */
+
+@font-face {
+    font-family: "Lora";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("fonts/lora-cyrillic-wght-normal.woff2") format("woff2");
+    unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+    font-family: "Lora";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("fonts/lora-latin-ext-wght-normal.woff2") format("woff2");
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "Lora";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("fonts/lora-latin-wght-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: "Lora";
+    font-style: italic;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("fonts/lora-cyrillic-wght-italic.woff2") format("woff2");
+    unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+    font-family: "Lora";
+    font-style: italic;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("fonts/lora-latin-ext-wght-italic.woff2") format("woff2");
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "Lora";
+    font-style: italic;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("fonts/lora-latin-wght-italic.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+
 /* ===== ПЕРЕМЕННЫЕ ===== */
 
 :root {
     --bg: #ffffff;
-    --ink: #111111;
-    --muted: #767676;            /* серый меню и ссылок */
+
+    /* Палитра личного бренда */
+    --ink: #111111;              /* чёрный */
+    --gray: #7a7474;             /* единый тёплый серый: меню, кнопки, подписи (контраст 4,6:1 и на белом, и на чёрном) */
+    --blue: #a2b5c2;             /* пыльный голубой бренда: выделение текста, акценты */
+    --link: #5d798d;             /* голубой для ссылок: тот же оттенок, но читается и на белом, и на чёрном (4,6:1) */
+    --muted: var(--gray);
+
+    --font: "Lora", "Times New Roman", Times, serif;
+
     --gutter: 22px;              /* боковые поля на телефоне */
     --gutter-wide: 40px;         /* боковые поля на десктопе */
     --content-max: 1100px;
-    --leading: 1.7;              /* межстрочный интервал текстов */
+    --leading: 1.5;              /* межстрочный интервал текстов (как на сайте Claim) */
     --ease: 0.2s ease;
 
     /* Два размера шрифта на весь сайт: основной и мелкий.
@@ -26,7 +91,6 @@
 body.theme-dark {
     --bg: #000000;
     --ink: #ffffff;
-    --muted: #8a8a8a;
 }
 
 
@@ -51,10 +115,17 @@ body {
     flex-direction: column;
     background: var(--bg);
     color: var(--ink);
-    font-family: "Times New Roman", Times, serif;
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
     font-size: var(--fs);
     font-weight: 400;
     hyphens: manual;             /* никаких автоматических переносов внутри слов */
+}
+
+::selection {
+    background: var(--blue);
+    color: #111111;
 }
 
 a:focus-visible,
@@ -182,6 +253,8 @@ video {
     width: 150px;
     height: auto;
     margin: 0;
+    opacity: 0.6;
+    mix-blend-mode: multiply;
     transform: translateX(-50%);
 }
 
@@ -265,6 +338,7 @@ video.project-media {
 
 .project-title {
     font-size: var(--fs);
+    font-style: italic;
 }
 
 .project-role {
@@ -309,7 +383,7 @@ footer {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 24px;
+    gap: 1.1em;                  /* расстояние между абзацами, как на Claim */
     min-width: 0;
     max-width: var(--copy-max);
 }
@@ -332,7 +406,7 @@ footer {
 }
 
 .project-description p {
-    margin: 0 0 16px;
+    margin: 0 0 1.1em;
     text-wrap: pretty;
 }
 
@@ -356,8 +430,10 @@ footer {
 
 /* Ссылки внутри текста */
 .text-link {
-    color: var(--muted);
-    text-decoration: none;
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
     transition: color var(--ease);
 }
 
@@ -670,7 +746,8 @@ video.media-loaded {
         opacity: 0.84;
     }
 
-    .text-link:hover {
+    .text-link:hover,
+    .reader-end .text-link:hover {
         color: var(--ink);
     }
 }
@@ -746,12 +823,12 @@ video.media-loaded {
 
     /* Главная: «газетная» вёрстка на сетке 24px */
 
-    /* 97 = высота всей композиции в единицах сетки (низ последней подписи) */
+    /* 118 = высота всей композиции в единицах сетки (низ последней подписи) */
     .work-grid {
         position: relative;
         display: block;
         margin: 0;
-        padding: 0 0 calc(97 / var(--cols) * 100%);
+        padding: 0 0 calc(118 / var(--cols) * 100%);
     }
 
     /* Проценты в margin-top считаются от ширины страницы,
@@ -787,10 +864,16 @@ video.media-loaded {
     }
 
     .footer-stamp {
+        position: relative;
+        z-index: 5;
         display: block;
         flex-shrink: 0;
         width: max(96px, 9.92vw);        /* 150px на 1512px */
         height: auto;
+        opacity: 0.6;                    /* полупрозрачная */
+        mix-blend-mode: multiply;        /* как настоящий оттиск: тёмное просвечивает сквозь краску */
+        pointer-events: none;            /* клики проходят сквозь печать */
+        transform: translateY(-45%) rotate(-7deg);   /* заходит на контент выше */
     }
 
     /* about: текст слева, изображения справа.
@@ -840,6 +923,9 @@ video.media-loaded {
 
     .sheet-row {
         grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        width: 86%;                  /* композиция чуть уже страницы и стоит по центру */
+        margin-left: auto;
+        margin-right: auto;
         row-gap: 0;
         align-items: start;
         margin-top: calc(var(--gap, 2) / var(--cols) * 100%);
@@ -1000,4 +1086,61 @@ html.theme-changing main {
 
 .sheet-center .sheet-copy {
     margin-bottom: 0;
+}
+
+
+/* ===== ПАЛИТРА И ТИПОГРАФИКА: ДОПОЛНЕНИЯ ===== */
+
+/* Названия работ в тексте (их оборачивает script.js) */
+.work-title {
+    font-style: italic;
+}
+
+/* go home и подобные кнопки в конце READ: серые, а не голубые */
+.reader-end .text-link {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+/* Пока текст набирается, по клику он разворачивается целиком */
+[data-typewriter].is-typing {
+    cursor: pointer;
+}
+
+/* Печать на чёрных страницах: белая, режим screen (multiply на чёрном не виден) */
+body.theme-dark .menu-stamp,
+body.theme-dark .footer-stamp {
+    mix-blend-mode: screen;
+}
+
+/* Пока идёт смена темы, режим наложения не переключаем, чтобы печать не мигала */
+html.theme-changing .menu-stamp,
+html.theme-changing .footer-stamp {
+    mix-blend-mode: normal;
+}
+
+
+/* ===== КАРЕТКА ПРИ НАБОРЕ ТЕКСТА (как на сайте Claim) ===== */
+
+.caret {
+    position: relative;
+    display: inline;             /* не inline-block: иначе каретка внутри слова разрывала бы строку */
+    width: 0;
+    pointer-events: none;
+}
+
+.caret::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.12em;
+    height: 1em;
+    border-left: 1px solid currentColor;
+    animation: caretBlink 0.8s steps(1) infinite;
+}
+
+@keyframes caretBlink {
+    50% {
+        opacity: 0;
+    }
 }
