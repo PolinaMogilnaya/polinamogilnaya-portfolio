@@ -243,6 +243,13 @@ function showMedia(media) {
     media.dataset.fadeHandled = "true";
     media.classList.remove("media-pending");
     media.classList.add("media-loaded");
+
+    // Видео играет уже во время анимации появления
+    if (media.tagName === "VIDEO" && !media.classList.contains("comic-intro")) {
+        media.muted = true;
+        if (media.classList.contains("emerge")) media.currentTime = 0;
+        media.play().catch(() => {});
+    }
 }
 
 function tryShow(media) {

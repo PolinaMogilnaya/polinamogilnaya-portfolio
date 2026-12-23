@@ -4,7 +4,7 @@
    - шрифты и картинки: сразу из кэша, а в фоне обновляются; не загрузилась картинка, то показывается failed.webp;
    - видео не кэшируются (браузеры запрашивают их кусками). */
 
-const CACHE_NAME = "polina-v8";
+const CACHE_NAME = "polina-v9";
 const MAX_ENTRIES = 120;
 
 const toUrl = path => new URL(path, self.registration.scope).href;
@@ -23,6 +23,7 @@ const CORE_FILES = [
     "script.js",
     "images/logo.webp",
     "images/stamp.webp",
+    "images/stamp-blue.webp",
     "images/logo-white.webp",
     "images/stamp-white.webp",
     "images/failed.webp",

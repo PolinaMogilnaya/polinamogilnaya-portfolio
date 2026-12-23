@@ -3,7 +3,7 @@
 @font-face {
     font-family: "Lora";
     font-style: normal;
-    font-weight: 500 700;
+    font-weight: 400 700;
     font-display: swap;
     src: url("fonts/lora-cyrillic-wght-normal.woff2") format("woff2");
     unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
@@ -12,7 +12,7 @@
 @font-face {
     font-family: "Lora";
     font-style: normal;
-    font-weight: 500 700;
+    font-weight: 400 700;
     font-display: swap;
     src: url("fonts/lora-latin-ext-wght-normal.woff2") format("woff2");
     unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
@@ -21,7 +21,7 @@
 @font-face {
     font-family: "Lora";
     font-style: normal;
-    font-weight: 500 700;
+    font-weight: 400 700;
     font-display: swap;
     src: url("fonts/lora-latin-wght-normal.woff2") format("woff2");
     unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
@@ -30,7 +30,7 @@
 @font-face {
     font-family: "Lora";
     font-style: italic;
-    font-weight: 500 700;
+    font-weight: 400 700;
     font-display: swap;
     src: url("fonts/lora-cyrillic-wght-italic.woff2") format("woff2");
     unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
@@ -39,7 +39,7 @@
 @font-face {
     font-family: "Lora";
     font-style: italic;
-    font-weight: 500 700;
+    font-weight: 400 700;
     font-display: swap;
     src: url("fonts/lora-latin-ext-wght-italic.woff2") format("woff2");
     unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
@@ -48,7 +48,7 @@
 @font-face {
     font-family: "Lora";
     font-style: italic;
-    font-weight: 500 700;
+    font-weight: 400 700;
     font-display: swap;
     src: url("fonts/lora-latin-wght-italic.woff2") format("woff2");
     unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
@@ -116,10 +116,9 @@ body {
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font);
-    -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     font-size: var(--fs);
-    font-weight: 400;
+    font-weight: 500;
     hyphens: manual;             /* никаких автоматических переносов внутри слов */
 }
 
@@ -1143,4 +1142,57 @@ html.theme-changing .footer-stamp {
     50% {
         opacity: 0;
     }
+}
+
+
+/* ===== ПОДПИСИ ПОД ОБЛОЖКАМИ: название слева, роль справа, один размер ===== */
+.project-caption { justify-content: space-between; align-items: baseline; }
+.project-role { font-size: var(--fs); margin-left: auto; text-align: right; }
+.project-media.has-shadow { box-shadow: 0 8px 22px -4px rgba(0, 0, 0, 0.22); }
+
+/* ===== ПОДВАЛ: по центру в две строки ===== */
+footer { position: relative; justify-content: center; text-align: center; text-transform: none; line-height: 1.4; }
+
+/* ===== ГЛАВНАЯ: голубая печать всегда сбоку поверх работ ===== */
+body.home .footer-stamp {
+    display: block;
+    position: fixed;
+    right: 8px;
+    bottom: 70px;
+    z-index: 15;
+    width: 96px;
+    opacity: 0.95;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    transform: rotate(-7deg);
+}
+html.invert-brand body.home .footer-stamp { filter: brightness(0) invert(1); }
+
+@media (min-width: 700px) {
+    .site-menu a:first-child { margin-right: 0.35em; }   /* оптический пробел Work / About */
+
+    .project-role { font-size: max(15px, 1.455vw); }
+    .work-grid { padding-bottom: calc(117 / var(--cols) * 100%); }
+
+    body.home .footer-stamp { right: 24px; bottom: 16vh; width: max(130px, 11.5vw); }
+
+    /* на остальных страницах печать остаётся внизу справа */
+    body:not(.home) footer { min-height: calc(max(96px, 9.92vw) * 1.3 + 54px); }
+    body:not(.home) .footer-stamp { position: absolute; right: var(--gutter-wide); bottom: 24px; }
+
+    /* ===== ГАЛЕРЕЯ: крупные ровные ряды по центру ===== */
+    .gallery .sheet-row {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 24px;
+        width: calc(100% - 2 * var(--gutter-wide));
+        max-width: 1200px;
+        margin: 24px auto 0;
+    }
+    .gallery .sheet-copy + .sheet-row { margin-top: 0; }
+    /* ширина блока пропорциональна формату, поэтому высоты в ряду равны */
+    .gallery .cell { flex: calc(var(--w) / var(--h)) 1 0; min-width: 0; width: auto; margin: 0; }
+    .gallery .cell:only-child { flex: 0 1 calc(var(--w) / var(--h) * 85vh); }
+    .gallery .cell.is-small { flex: 0 0 220px; margin-top: 48px; }
 }
