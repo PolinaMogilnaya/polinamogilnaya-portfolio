@@ -72,14 +72,14 @@
     --gutter: 22px;              /* боковые поля на телефоне */
     --gutter-wide: 40px;         /* боковые поля на десктопе */
     --content-max: 1100px;
-    --leading: 1.5;              /* межстрочный интервал текстов (как на сайте Claim) */
+    --leading: 1.3;              /* межстрочный интервал текстов */
     --ease: 0.2s ease;
 
     /* Два размера шрифта на весь сайт: основной и мелкий.
        Основной: меню, описания, названия проектов, ссылки.
        Мелкий: роли под обложками, подвал, счётчик страниц. */
-    --fs: 20px;
-    --fs-small: 15px;
+    --fs: 18px;
+    --fs-small: 13px;
     --copy-max: 640px;           /* ширина текстового блока */
 
     /* Сетка макета: 1512px / 24px = 63 колонки.
@@ -118,7 +118,7 @@ body {
     font-family: var(--font);
     text-rendering: optimizeLegibility;
     font-size: var(--fs);
-    font-weight: 450;
+    font-weight: 425;
     hyphens: manual;             /* никаких автоматических переносов внутри слов */
 }
 
@@ -233,8 +233,8 @@ video {
     color: var(--muted);
     text-align: center;
     text-decoration: none;
-    font-size: 25px;
-    font-weight: 450;
+    font-size: 23px;
+    font-weight: 425;
     letter-spacing: 0.2px;
     touch-action: manipulation;
     transition: color var(--ease);
@@ -382,7 +382,7 @@ footer {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 1.1em;                  /* расстояние между абзацами, как на Claim */
+    gap: 0.8em;                  /* расстояние между абзацами */
     min-width: 0;
     max-width: var(--copy-max);
 }
@@ -400,12 +400,12 @@ footer {
     margin: 0 0 24px;
     color: var(--ink);
     font-size: var(--fs);
-    font-weight: 450;
+    font-weight: 425;
     line-height: var(--leading);
 }
 
 .project-description p {
-    margin: 0 0 1.1em;
+    margin: 0 0 0.8em;
     text-wrap: pretty;
 }
 
@@ -512,7 +512,7 @@ footer {
 /* Строка-ссылка под описанием проекта (READ, сайт группы) */
 .sheet-copy .read-link,
 .project-description .read-link {
-    margin-top: 16px;
+    margin-top: 12px;
 }
 
 .reader {
@@ -554,8 +554,8 @@ footer {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    margin: 28px 0 0;
+    gap: 6px;
+    margin: 24px 0 0;
     line-height: var(--leading);
     transition: opacity 1s ease;
 }
@@ -580,8 +580,8 @@ footer {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    margin-top: 24px !important;
+    gap: 6px;
+    margin-top: 18px !important;
 }
 
 
@@ -725,12 +725,19 @@ video.media-loaded {
 
 /* ===== НАБОР ТЕКСТА (см. script.js) ===== */
 
+/* Буквы сразу стоят на своих местах и только мягко проявляются: ничего не сдвигается */
+.sheet-copy,
+.page-copy {
+    position: relative;          /* от блока отсчитывается положение каретки */
+}
+
 .tw-char {
     opacity: 0;
+    transition: opacity 0.22s ease-out;
 }
 
 .tw-char.is-typed {
-    opacity: 1;
+    opacity: var(--ink-a, 1);    /* краска ложится чуть неравномерно, как у печатной машинки */
 }
 
 
@@ -757,8 +764,8 @@ video.media-loaded {
 @media (min-width: 700px) {
 
     :root {
-        --fs: 22px;
-        --fs-small: 16px;
+        --fs: 20px;
+        --fs-small: 14px;
 
         /* высота логотипа в шапке (пропорции 1200×669) */
         --logo-h: calc(max(180px, 19.84vw) * 0.5575);
@@ -848,12 +855,12 @@ video.media-loaded {
     }
 
     .project-title {
-        font-size: max(15px, 1.455vw);   /* 22px на 1512px */
+        font-size: max(13px, 1.323vw);   /* 20px на 1512px */
     }
 
     .project-role,
     .project-soon {
-        font-size: max(12px, 1.058vw);   /* 16px на 1512px */
+        font-size: max(12px, 0.926vw);   /* 14px на 1512px */
     }
 
     /* Подвал */
@@ -1119,29 +1126,22 @@ html.theme-changing .footer-stamp {
 }
 
 
-/* ===== КАРЕТКА ПРИ НАБОРЕ ТЕКСТА (как на сайте Claim) ===== */
+/* ===== КАРЕТКА ПРИ НАБОРЕ ТЕКСТА ===== */
 
+/* Каретка лежит поверх текста и не участвует в вёрстке, поэтому не двигает буквы и строки */
 .caret {
-    position: relative;
-    display: inline;             /* не inline-block: иначе каретка внутри слова разрывала бы строку */
-    width: 0;
-    pointer-events: none;
-}
-
-.caret::after {
-    content: "";
     position: absolute;
+    top: 0;
     left: 0;
-    top: 0.12em;
-    height: 1em;
-    border-left: 1px solid currentColor;
-    animation: caretBlink 0.8s steps(1) infinite;
+    width: 1px;
+    background: currentColor;
+    pointer-events: none;
+    animation: caretBlink 1.2s ease-in-out infinite;
 }
 
 @keyframes caretBlink {
-    50% {
-        opacity: 0;
-    }
+    0%, 55%, 100% { opacity: 0.8; }
+    75%           { opacity: 0.1; }
 }
 
 
@@ -1151,7 +1151,7 @@ html.theme-changing .footer-stamp {
 .project-media.has-shadow { box-shadow: 0 8px 22px -4px rgba(0, 0, 0, 0.22); }
 
 /* ===== ПОДВАЛ: по центру в две строки ===== */
-footer { position: relative; justify-content: center; text-align: center; text-transform: none; line-height: 1.4; }
+footer { position: relative; justify-content: center; text-align: center; text-transform: none; line-height: 1.3; }
 
 /* ===== ГЛАВНАЯ: голубая печать всегда сбоку поверх работ ===== */
 body.home .footer-stamp {
@@ -1171,7 +1171,7 @@ html.invert-brand body.home .footer-stamp { filter: brightness(0) invert(1); }
 @media (min-width: 700px) {
     .site-menu a:first-child { margin-right: 0.35em; }   /* оптический пробел Work / About */
 
-    .project-role { font-size: max(15px, 1.455vw); }
+    .project-role { font-size: max(13px, 1.323vw); }
     .work-grid { padding-bottom: calc(117 / var(--cols) * 100%); }
 
     body.home .footer-stamp { right: 24px; bottom: 16vh; width: max(130px, 11.5vw); }
@@ -1181,8 +1181,8 @@ html.invert-brand body.home .footer-stamp { filter: brightness(0) invert(1); }
     body:not(.home) .footer-stamp { position: absolute; right: var(--gutter-wide); bottom: 24px; }
 }
 
-/* ===== ВЕЗДЕ ВЕС 500 (кнопки сами его не наследуют) ===== */
-button, input, textarea, select { font-weight: 450; }
+/* ===== ВЕЗДЕ ВЕС 425 (кнопки сами его не наследуют) ===== */
+button, input, textarea, select { font-weight: 425; }
 
 /* ===== ШАПКА ФИКСИРОВАННОГО РАЗМЕРА: текст проектов начинается под ней ===== */
 @media (min-width: 700px) {
@@ -1192,14 +1192,26 @@ button, input, textarea, select { font-weight: 450; }
     .sheet.cluster .sheet-row { width: 100%; }
 }
 
-/* ===== ГРЯЗНАЯ ПЕЧАТНАЯ МАШИНКА ===== */
-.tw-char { position: relative; top: var(--jy, 0px); }
-.tw-char.is-typed {
-    opacity: var(--ink-a, 1);                 /* краска ложится неравномерно */
-    text-shadow: 0 0 0.6px currentColor;      /* чуть расплывшийся оттиск */
-    animation: typeStrike 0.16s steps(2) backwards;
+/* Заголовок страницы для поисковиков и экранных дикторов, на экране не виден */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
-@keyframes typeStrike {
-    0%  { top: -1.8px; left: 0.8px; text-shadow: 1px 0.5px 0 currentColor; }
-    50% { top: 1px; left: -0.5px; }
+
+/* Страница Mirkir: текст между картинками */
+.sheet-row + .sheet-copy {
+    margin-top: 44px;
+}
+
+@media (min-width: 700px) {
+    .sheet-row + .sheet-copy {
+        margin-top: 64px;
+        margin-bottom: 32px;
+    }
 }

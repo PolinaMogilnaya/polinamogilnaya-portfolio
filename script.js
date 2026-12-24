@@ -546,19 +546,26 @@ italicizeTitles();
 fixEnglishWidows();
 
 
-/* ===== АНИМАЦИЯ НАБОРА ТЕКСТА (как на сайте Claim) =====
+/* ===== АНИМАЦИЯ НАБОРА ТЕКСТА =====
    Работает на блоках с атрибутом data-typewriter.
-   Текст печатается по букве, впереди мигает каретка: 15–55 мс на букву,
-   после точки и запятой пауза 220 мс (те же числа, что в effects.js у Claim).
-   Каждая буква заранее стоит на своём месте (невидимая), поэтому строки не прыгают.
+   Буквы заранее стоят на своих местах (невидимые) и мягко проявляются одна за другой
+   в ровном темпе. Каретка лежит поверх текста и ничего не сдвигает.
    Клик или тап по тексту (кроме ссылок) показывает его целиком.
-   Начинает печатать, когда экран загрузки ушёл. */
+   Начинает печатать, когда экран загрузки ушёл и шрифт загрузился. */
 
-const TYPE_START_MS = 500;         // пауза перед первой буквой
-const TYPE_BASE_MS = 15;           // минимум на букву
-const TYPE_RANDOM_MS = 40;         // плюс случайная добавка до 40 мс
-const TYPE_PAUSE_MS = 220;         // пауза после точки и запятой
-const TYPE_MAX_TOTAL_MS = 12000;   // очень длинный текст ускоряется, чтобы набор шёл не дольше этого
+const TYPE_START_MS = 400;         // пауза перед первой буквой
+const TYPE_CHAR_MS = 32;           // ровный темп: столько на каждую букву
+const TYPE_PAUSE_MS = 160;         // пауза после точки и запятой
+const TYPE_MAX_TOTAL_MS = 9000;    // длинный текст ускоряется, чтобы набор шёл не дольше этого
+const TYPE_FONT_WAIT_MS = 1500;    // дольше этого шрифт не ждём
+
+// Если шрифт подменится во время набора, строки перескочат, поэтому ждём его заранее
+const fontsReady = document.fonts
+    ? Promise.race([
+        document.fonts.ready,
+        new Promise(resolve => window.setTimeout(resolve, TYPE_FONT_WAIT_MS))
+    ])
+    : Promise.resolve();
 
 function typewriter(block) {
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
@@ -583,8 +590,7 @@ function typewriter(block) {
             const span = document.createElement("span");
             span.className = "tw-char";
             span.textContent = char;
-            span.style.setProperty("--jy", ((Math.random() - 0.5) * 1.4).toFixed(2) + "px");
-            span.style.setProperty("--ink-a", (0.78 + Math.random() * 0.22).toFixed(2));
+            span.style.setProperty("--ink-a", (0.86 + Math.random() * 0.14).toFixed(2));
             fragment.appendChild(span);
             chars.push(span);
         }
@@ -598,17 +604,25 @@ function typewriter(block) {
     // (по нему CSS прячет ссылки в конце страниц READ)
     block.classList.add("is-typing");
 
-    // Длинный текст ускоряем пропорционально, чтобы он не печатался минутами
-    const pauses = chars.filter(char => /[.,]/.test(char.textContent)).length;
-    const estimate = chars.length * (TYPE_BASE_MS + TYPE_RANDOM_MS / 2) + pauses * TYPE_PAUSE_MS;
-    const speed = Math.min(1, TYPE_MAX_TOTAL_MS / estimate);
+    // Расписание: на какой миллисекунде появляется каждая буква
+    const schedule = [];
+    let total = 0;
+
+    chars.forEach(char => {
+        schedule.push(total);
+        total += TYPE_CHAR_MS + (/[.,]/.test(char.textContent) ? TYPE_PAUSE_MS : 0);
+    });
+
+    const speed = Math.max(1, total / TYPE_MAX_TOTAL_MS);
 
     const caret = document.createElement("span");
     caret.className = "caret";
     caret.setAttribute("aria-hidden", "true");
 
     let index = 0;
-    let timer = 0;
+    let elapsed = 0;
+    let lastFrame = 0;
+    let frame = 0;
     let finished = false;
 
     // Показываем весь текст сразу (по клику или когда набор закончился)
@@ -616,40 +630,43 @@ function typewriter(block) {
         if (finished) return;
 
         finished = true;
-        window.clearTimeout(timer);
+        window.cancelAnimationFrame(frame);
         chars.forEach(char => char.classList.add("is-typed"));
         caret.remove();
         block.classList.remove("is-typing");
     }
 
-    function typeNext() {
+    // Каретка встаёт сразу после последней напечатанной буквы
+    function moveCaret() {
+        const char = chars[index - 1];
+
+        caret.style.height = char.offsetHeight + "px";
+        caret.style.transform =
+            `translate(${char.offsetLeft + char.offsetWidth}px, ${char.offsetTop}px)`;
+    }
+
+    function step(now) {
         if (finished) return;
+
+        // Вкладка была в фоне или страница подвисла: продолжаем с того же места, а не рывком
+        elapsed += Math.min(now - (lastFrame || now), 50) * speed;
+        lastFrame = now;
+
+        const before = index;
+
+        while (index < chars.length && schedule[index] <= elapsed) {
+            chars[index].classList.add("is-typed");
+            index++;
+        }
 
         if (index >= chars.length) {
             finish();
             return;
         }
 
-        const char = chars[index];
+        if (index !== before) moveCaret();
 
-        char.classList.add("is-typed");
-        index++;
-
-        // Каретка стоит сразу после последней напечатанной буквы
-        if (index < chars.length) {
-            chars[index].before(caret);
-        } else {
-            char.after(caret);
-        }
-
-        const delay = /[.,]/.test(char.textContent)
-            ? TYPE_PAUSE_MS
-            : TYPE_BASE_MS + Math.random() * TYPE_RANDOM_MS;
-
-        // иногда клавиша «залипает»
-        const stuck = Math.random() < 0.07 ? 140 : 0;
-
-        timer = window.setTimeout(typeNext, (delay + stuck) * speed);
+        frame = window.requestAnimationFrame(step);
     }
 
     // Клик или тап по тексту разворачивает его целиком; ссылки работают как обычно
@@ -659,9 +676,12 @@ function typewriter(block) {
     });
 
     function run() {
-        siteReady.then(() => {
-            if (finished) return;
-            timer = window.setTimeout(typeNext, TYPE_START_MS);
+        Promise.all([siteReady, fontsReady]).then(() => {
+            window.setTimeout(() => {
+                if (finished) return;
+                block.appendChild(caret);
+                frame = window.requestAnimationFrame(step);
+            }, TYPE_START_MS);
         });
     }
 
@@ -777,7 +797,7 @@ document.querySelectorAll("[data-comic]").forEach(stage => {
    содержимое гаснет. Потом открывается новая страница, уже в тех же цветах. */
 
 const THEME_MS = 1100;   // длительность смены темы
-const DARK_PAGES = /(cubes|mirkir-illustrations|mirkirs|at-night-read|at-night-read-rus|the-dump-read)\.html$/;
+const DARK_PAGES = /(cubes|mirkir|mirkir-illustrations|mirkirs|at-night-read|at-night-read-rus|the-dump-read)\.html$/;
 const thisPageIsDark = document.body.classList.contains("theme-dark");
 const normalizePath = path => path.replace(/index\.html$/, "");
 
