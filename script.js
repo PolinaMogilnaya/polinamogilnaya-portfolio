@@ -583,6 +583,8 @@ function typewriter(block) {
             const span = document.createElement("span");
             span.className = "tw-char";
             span.textContent = char;
+            span.style.setProperty("--jy", ((Math.random() - 0.5) * 1.4).toFixed(2) + "px");
+            span.style.setProperty("--ink-a", (0.78 + Math.random() * 0.22).toFixed(2));
             fragment.appendChild(span);
             chars.push(span);
         }
@@ -644,7 +646,10 @@ function typewriter(block) {
             ? TYPE_PAUSE_MS
             : TYPE_BASE_MS + Math.random() * TYPE_RANDOM_MS;
 
-        timer = window.setTimeout(typeNext, delay * speed);
+        // иногда клавиша «залипает»
+        const stuck = Math.random() < 0.07 ? 140 : 0;
+
+        timer = window.setTimeout(typeNext, (delay + stuck) * speed);
     }
 
     // Клик или тап по тексту разворачивает его целиком; ссылки работают как обычно
