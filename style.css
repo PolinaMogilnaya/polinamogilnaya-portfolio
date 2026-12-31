@@ -1240,3 +1240,8 @@ body.theme-dark .logo { mix-blend-mode: screen; }
 
 /* ===== ПОДВАЛ: только почта, размер как у описаний ===== */
 footer { font-size: var(--fs); letter-spacing: 0; }
+
+/* на телефоне печати на страницах нет (в меню остаётся) */
+@media (max-width: 699px) {
+    .footer-stamp { display: none !important; }
+}
